@@ -171,9 +171,12 @@ menciona → no se baja). `@ref` opcional fija rama/tag/commit (sin él, `main`)
 >   quita el `@ref` (sigue a `main`).
 > - **Requisitos para renderizar:** Node 18+, `ffmpeg` en el PATH (no trae
 >   fallback tipo `ffmpeg-static`) y Playwright con chromium. El storyboard solo
->   necesita Node. En la nube, si el `playwright` que instala el film no encuentra
->   el chromium preinstalado, lánzalo con `executablePath: '/opt/pw-browsers/chromium'`
->   (no verificado aún en nuestros entornos).
+>   necesita Node. **Probado en Claude Code on the web** (ejemplo Harbor: storyboard,
+>   stills, master MP4 1080×1350 60 fps H.264, contact sheet, GIF; ~1.5 min el
+>   master): funciona **enlazando el Playwright preinstalado del entorno** en el
+>   `node_modules/` del film (`ln -s "$(dirname $(node -p "require.resolve('playwright/package.json')"))" node_modules/playwright`)
+>   en vez de `npm install` + `npx playwright install`. Si se instala otra versión
+>   de Playwright, lanza chromium con `executablePath: '/opt/pw-browsers/chromium'`.
 > - Sus films viven en `films/` del repo destino y el scaffolder lo agrega al
 >   `.gitignore` (los renders no se comitean).
 > - **No confundir con [`patch-notes-animadas`](patch-notes-animadas/)**, que exige
