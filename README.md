@@ -155,7 +155,7 @@ línea = "clona este repo"; sin línea = no se clona** (whitelist de repos):
 #   owner/repo[@ref]   [skill1 skill2 ...]
 obra/Superpowers          brainstorming test-driven-development writing-skills
 DietrichGebert/ponytail   ponytail ponytail-review
-precious112/demo-director@97a7ca9   demo-director
+precious112/demo-director   demo-director
 ```
 
 Si este repo solo quiere ponytail, deja **solo** su línea (Superpowers no se
@@ -166,9 +166,11 @@ menciona → no se baja). `@ref` opcional fija rama/tag/commit (sin él, `main`)
 > **recreada** en HTML, motion design o híbrido— con **storyboard primero**
 > (`plan.json` → página de revisión → aprobación) y render cuadro a cuadro
 > (Playwright + ffmpeg, 60 fps, 2x, H.264; 9:16/4:5/16:9 desde un solo script).
-> - **Pin por SHA** (`@97a7ca9`, v0.1.0) porque el repo es joven. El clone no
->   acepta SHA y cae al tarball de codeload: si tu entorno da 403 en codeload,
->   quita el `@ref` (sigue a `main`).
+> - **Sin pin, a propósito.** Un `@<sha>` no lo acepta `git clone --branch` y cae
+>   al tarball de codeload, que en nuestros entornos da **403** → la skill no se
+>   materializa (verificado: `✗ … git clone (con reintento) y codeload fallaron`).
+>   Sin `@ref` sigue a `main` por `git clone` y sí baja. Pinea solo a una rama o
+>   tag (los acepta `--branch`), si upstream los publica.
 > - **Requisitos para renderizar:** Node 18+, `ffmpeg` en el PATH (no trae
 >   fallback tipo `ffmpeg-static`) y Playwright con chromium. El storyboard solo
 >   necesita Node. **Probado en Claude Code on the web** (ejemplo Harbor: storyboard,
