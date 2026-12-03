@@ -9,7 +9,9 @@ description: >-
   los jugadores/usuarios", "vídeo de lo nuevo", "anuncia este PR", "release
   notes", "changelog animado" o pida enseñar un cambio a gente que no lee
   código. NO la uses para un changelog de texto, un resumen de PR, ni para
-  prototipos de UI que aún no existen (eso es huashu-design a secas).
+  prototipos de UI que aún no existen (eso es huashu-design a secas), ni para
+  films de lanzamiento/promo, walkthroughs con UI recreada o motion design de
+  producto (eso es demo-director, skill upstream).
 ---
 
 # Patch notes animadas

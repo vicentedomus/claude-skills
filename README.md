@@ -45,7 +45,7 @@ desde `https://raw.githubusercontent.com/vicentedomus/claude-skills/main/hooks/<
 | Hook | Qué hace |
 |------|----------|
 | [`sync-skills.sh`](hooks/sync-skills.sh) | **Template repo-agnóstico.** SessionStart hook que materializa en `.claude/skills/` las skills listadas en `.claude/skills.txt`, bajándolas de este repo. `git clone` vía relay (con reintento) primero, tarball de codeload como fallback de nube, `raw` SKILL.md como último recurso. Ver el cableado abajo. |
-| [`sync-upstream-skills.sh`](hooks/sync-upstream-skills.sh) | **Template repo-agnóstico.** SessionStart hook que materializa en `.claude/skills/` skills de repos de **terceros** con layout `skills/*/` ([`obra/Superpowers`](https://github.com/obra/Superpowers), [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail), …) vía `git clone` con fallback a tarball de codeload (solo nube; en local, plugins nativos). Manejado por `.claude/upstream-skills.txt`: **doble whitelist** — qué repos clonar y qué skills de cada uno. Nombres planos, sin inyección agresiva. Ver el cableado abajo. |
+| [`sync-upstream-skills.sh`](hooks/sync-upstream-skills.sh) | **Template repo-agnóstico.** SessionStart hook que materializa en `.claude/skills/` skills de repos de **terceros** con layout `skills/*/` ([`obra/Superpowers`](https://github.com/obra/Superpowers), [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail), [`precious112/demo-director`](https://github.com/precious112/demo-director), …) vía `git clone` con fallback a tarball de codeload (solo nube; en local, plugins nativos). Manejado por `.claude/upstream-skills.txt`: **doble whitelist** — qué repos clonar y qué skills de cada uno. Nombres planos, sin inyección agresiva. Ver el cableado abajo. |
 | [`ponytail-mode.sh`](hooks/ponytail-mode.sh) | **Template repo-agnóstico.** Un solo script en TRES eventos (SessionStart/UserPromptSubmit/SubagentStart) que mantiene el "modo ponytail" **siempre activo**, como plantea el SKILL.md de [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (MIT): inyecta el *ladder* como contexto persistente, conmuta con `/ponytail lite\|full\|ultra\|off` y apaga con "stop ponytail". Bash puro (sin node, sin código de terceros por prompt); lee el ladder de la skill `ponytail` si está sincronizada, o de un fallback embebido. Ver el cableado abajo. |
 | [`pr-summary-on-merge.sh`](hooks/pr-summary-on-merge.sh) | **Template repo-agnóstico.** PostToolUse hook (matcher `mcp__github__merge_pull_request`) que, al mergear un PR, le recuerda a Claude reescribir título+cuerpo de ese PR con el formato estándar de resumen. No escribe el resumen, solo inyecta la instrucción con el `#NNN` resuelto. Ver el cableado abajo. |
 | [`sync-speckit.sh`](hooks/sync-speckit.sh) | **Template repo-agnóstico.** SessionStart hook que materializa el **combo spec-kit vendorizado** ([`speckit-combo/`](speckit-combo/): [github/spec-kit](https://github.com/github/spec-kit) pineado + weave con superpowers) — skills `speckit-*` + scaffold `.specify/`. Mismo transporte (git clone→codeload). **Partición durable/regenerable:** el core se refresca siempre; `.specify/memory/constitution.md` y `specs/` no se pisan (contenido del proyecto). Knob per-repo `.claude/speckit.txt`. Ver el cableado abajo. |
@@ -155,10 +155,32 @@ línea = "clona este repo"; sin línea = no se clona** (whitelist de repos):
 #   owner/repo[@ref]   [skill1 skill2 ...]
 obra/Superpowers          brainstorming test-driven-development writing-skills
 DietrichGebert/ponytail   ponytail ponytail-review
+precious112/demo-director@97a7ca9   demo-director
 ```
 
 Si este repo solo quiere ponytail, deja **solo** su línea (Superpowers no se
 menciona → no se baja). `@ref` opcional fija rama/tag/commit (sin él, `main`).
+
+> **`demo-director`** ([precious112/demo-director](https://github.com/precious112/demo-director),
+> MIT): dirige y renderiza videos demo de producto —walkthrough con la UI
+> **recreada** en HTML, motion design o híbrido— con **storyboard primero**
+> (`plan.json` → página de revisión → aprobación) y render cuadro a cuadro
+> (Playwright + ffmpeg, 60 fps, 2x, H.264; 9:16/4:5/16:9 desde un solo script).
+> - **Pin por SHA** (`@97a7ca9`, v0.1.0) porque el repo es joven. El clone no
+>   acepta SHA y cae al tarball de codeload: si tu entorno da 403 en codeload,
+>   quita el `@ref` (sigue a `main`).
+> - **Requisitos para renderizar:** Node 18+, `ffmpeg` en el PATH (no trae
+>   fallback tipo `ffmpeg-static`) y Playwright con chromium. El storyboard solo
+>   necesita Node. En la nube, si el `playwright` que instala el film no encuentra
+>   el chromium preinstalado, lánzalo con `executablePath: '/opt/pw-browsers/chromium'`
+>   (no verificado aún en nuestros entornos).
+> - Sus films viven en `films/` del repo destino y el scaffolder lo agrega al
+>   `.gitignore` (los renders no se comitean).
+> - **No confundir con [`patch-notes-animadas`](patch-notes-animadas/)**, que exige
+>   capturas de la UI real para explicar PRs a usuarios no técnicos;
+>   `demo-director` es para films de lanzamiento/promo.
+> - En local, mejor el plugin nativo: `/plugin marketplace add precious112/demo-director`
+>   y `/plugin install demo-director@demo-director`.
 
 **3. Regístralo como SessionStart** en `.claude/settings.json` (comiteado). Si ya
 tienes el bloque de `sync-skills.sh`, este es un **segundo** objeto en el array:
