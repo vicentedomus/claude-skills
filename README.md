@@ -18,7 +18,7 @@ Skills compartidos de Claude Code (ver [`CLAUDE.md`](CLAUDE.md) para convencione
 | [huashu-max](huashu-max/) | Runbook del combo huashu-design + ui-ux-pro-max (solo con invocación explícita: "huashu max"): huashu decide cómo se ve (dirección, assets reales de marca, anti-slop) y ui-ux-pro-max garantiza accesibilidad y reglas por stack; fases con checkpoint en modo **mostrar** (deck/prototipo/animación) o **construir** (mockup → código de producción), un solo `brand-spec.md` como fuente de verdad, sin marca de agua y con convenciones en español — **requiere `huashu-design` y `ui-ux-pro-max` al lado** |
 | [notebooklm](notebooklm/) | API completa de Google NotebookLM (crear notebooks, agregar fuentes, generar podcasts/videos/quizzes/mapas mentales y descargar en varios formatos, incluidas cosas fuera del web UI) — **vendorizada de [`teng-lin/notebooklm-py`](https://github.com/teng-lin/notebooklm-py) vía `npx skills add` (pineada en `skills-lock.json`) con una sección `repo-local` propia**; envuelve el paquete PyPI `notebooklm-py` (auto-install `uv`/`pip`, necesita egress a Google). Auth: `notebooklm login` (desktop, primaria) o `NOTEBOOKLM_AUTH_JSON`/base64 en `.env` (Claude Code web headless, probado). Se activa con `/notebooklm` |
 | [oneshot](oneshot/) | Arma una one-shot de D&D lista para dirigir en QuestKeep por dos carriles —adaptar una aventura publicada (`data/books/`) o inventar una original con el compendio como musa y **reskin**— y la entrega como **plan modular** (árbol de bloques del Planeador, spec 007), no como página. Pipeline de nueve pasos con el reloj y el presupuesto como chequeos tempranos — **requiere un clon de `questkeep`** (manuales `docs/lazy-dm-manual.md` y `docs/flee-mortals-manual.md`, datos `data/5e/`, compendio) **+ el MCP de Supabase**; el carril B se apoya en `dnd-worldbuilder` para nombres y mundo |
-| [patch-notes-animadas](patch-notes-animadas/) | Convierte PRs mergeados en "patch notes" animadas para usuarios no técnicos: MP4 corto (WhatsApp) y/o artifact con URL permanente, siempre sobre **capturas de la UI real** tomadas con Playwright (nunca UI redibujada). Repo-agnóstica: detecta la paleta del `:root` del proyecto y descubre cómo arrancarlo (harness E2E → dev server → deploy); pregunta **móvil o desktop**, que cambia viewport, formato y guion — **requiere la skill `huashu-design` al lado** (aporta la gramática de movimiento y sus pitfalls). Instala `ffmpeg-static` si el entorno no trae ffmpeg |
+| [patch-notes-animadas](patch-notes-animadas/) | Convierte PRs mergeados en "patch notes" animadas para usuarios no técnicos: MP4 corto (WhatsApp) y/o artifact con URL permanente, siempre sobre **capturas de la UI real** tomadas con Playwright (nunca UI redibujada). Repo-agnóstica: detecta la paleta del `:root` del proyecto y descubre cómo arrancarlo (harness E2E → dev server → deploy); pregunta **móvil o desktop**, que cambia viewport, formato y guion — **requiere la skill `huashu-design` al lado** (aporta la gramática de movimiento y sus pitfalls). Usa el `ffmpeg` del sistema y solo instala `ffmpeg-static` si falta |
 | [resultados-proveedores](resultados-proveedores/) | Genera el deck mensual "Análisis de Resultados" por proveedor de garantías de Domus, con datos en vivo de Supabase |
 | [speckit-with-superpowers](speckit-with-superpowers/) | Runbook que dispara el flujo **spec-driven** del combo spec-kit + superpowers cableado en el repo: conduce las fases-compuerta (`specify → plan → tasks`) con checkpoint por artefacto, **agrupa las tareas en rondas** (una ronda = un PR, tabla validada con `scripts/validar-rondas.sh` y estado en `specs/NNN/rondas.md`) y las ejecuta en modo **manual** (PR a `main` por ronda, con aprobación) o **automode** (rondas de corrido sobre una rama de integración, decisiones registradas y Gran merge con aprobación), más un modo **fast** para cambios chicos (un `fast.md`, un checkpoint, un PR, escala al completo si crece); TDD/verificación/review por ronda vía el weave de la constitución — **complementa el combo vendorizado en [`speckit-combo/`](speckit-combo/) + su hook `sync-speckit.sh`** |
 | [supabase-health](supabase-health/) | Monitoreo proactivo de salud del Supabase de Domus (CPU/IO/disco/RAM/queries) con alerta a WhatsApp vía n8n |
@@ -47,7 +47,7 @@ desde `https://raw.githubusercontent.com/vicentedomus/claude-skills/main/hooks/<
 | [`sync-skills.sh`](hooks/sync-skills.sh) | **Template repo-agnóstico.** SessionStart hook que materializa en `.claude/skills/` las skills listadas en `.claude/skills.txt`, bajándolas de este repo. `git clone` vía relay (con reintento) primero, tarball de codeload como fallback de nube, `raw` SKILL.md como último recurso. Ver el cableado abajo. |
 | [`sync-upstream-skills.sh`](hooks/sync-upstream-skills.sh) | **Template repo-agnóstico.** SessionStart hook que materializa en `.claude/skills/` skills de repos de **terceros** con layout `skills/*/` ([`obra/Superpowers`](https://github.com/obra/Superpowers), [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail), [`precious112/demo-director`](https://github.com/precious112/demo-director), …) vía `git clone` con fallback a tarball de codeload (solo nube; en local, plugins nativos). Manejado por `.claude/upstream-skills.txt`: **doble whitelist** — qué repos clonar y qué skills de cada uno. Nombres planos, sin inyección agresiva. Ver el cableado abajo. |
 | [`ponytail-mode.sh`](hooks/ponytail-mode.sh) | **Template repo-agnóstico.** Un solo script en TRES eventos (SessionStart/UserPromptSubmit/SubagentStart) que mantiene el "modo ponytail" **siempre activo**, como plantea el SKILL.md de [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (MIT): inyecta el *ladder* como contexto persistente, conmuta con `/ponytail lite\|full\|ultra\|off` y apaga con "stop ponytail". Bash puro (sin node, sin código de terceros por prompt); lee el ladder de la skill `ponytail` si está sincronizada, o de un fallback embebido. Ver el cableado abajo. |
-| [`pr-summary-on-merge.sh`](hooks/pr-summary-on-merge.sh) | **Template repo-agnóstico.** PostToolUse hook (matcher `mcp__github__merge_pull_request`) que, al mergear un PR, le recuerda a Claude reescribir título+cuerpo de ese PR con el formato estándar de resumen. No escribe el resumen, solo inyecta la instrucción con el `#NNN` resuelto. Ver el cableado abajo. |
+| [`pr-summary-on-merge.sh`](hooks/pr-summary-on-merge.sh) | **Template repo-agnóstico.** PostToolUse hook (matchers `mcp__github__merge_pull_request` **y `Bash`**: en Claude Code on the web no hay MCP de GitHub y el merge va por `gh api -X PUT …/pulls/N/merge`) que, al mergear un PR, le recuerda a Claude reescribir título+cuerpo de ese PR con el formato estándar de resumen. No escribe el resumen, solo inyecta la instrucción con el `#NNN` resuelto. Opcional: con `PR_SUMMARY_OWNER_EMAIL` avisa si el commit que quedó en `main` no lo firma el dueño (Vercel Hobby). Asserts en `pr-summary-on-merge.check.sh`. Ver el cableado abajo. |
 | [`sync-speckit.sh`](hooks/sync-speckit.sh) | **Template repo-agnóstico.** SessionStart hook que materializa el **combo spec-kit vendorizado** ([`speckit-combo/`](speckit-combo/): [github/spec-kit](https://github.com/github/spec-kit) pineado + weave con superpowers) — skills `speckit-*` + scaffold `.specify/`. Mismo transporte (git clone→codeload). **Partición durable/regenerable:** el core se refresca siempre; `.specify/memory/constitution.md` y `specs/` no se pisan (contenido del proyecto). Knob per-repo `.claude/speckit.txt`. Ver el cableado abajo. |
 
 ## Cableado del sync de skills en cualquier repo
@@ -160,6 +160,27 @@ precious112/demo-director   demo-director
 
 Si este repo solo quiere ponytail, deja **solo** su línea (Superpowers no se
 menciona → no se baja). `@ref` opcional fija rama/tag/commit (sin él, `main`).
+
+**Catálogo: fuentes que ya usamos, con su línea lista para pegar.** Copia la línea
+(con su comentario, que le explica al siguiente qué hace ahí) en el
+`.claude/upstream-skills.txt` del repo destino:
+
+| Fuente | Para qué | Línea |
+|---|---|---|
+| [`obra/Superpowers`](https://github.com/obra/Superpowers) | Skills de **proceso** (brainstorming, TDD, planes, review…) | `obra/Superpowers` |
+| [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) | Solución mínima; la skill alimenta a `ponytail-mode.sh` | `DietrichGebert/ponytail   ponytail ponytail-review` |
+| [`supabase/agent-skills`](https://github.com/supabase/agent-skills) | Supabase oficial (Auth, RLS, Edge Functions) + Postgres | `supabase/agent-skills     supabase supabase-postgres-best-practices` |
+| [`precious112/demo-director`](https://github.com/precious112/demo-director) | Films demo/promo con la UI **recreada** (ver nota abajo) | `precious112/demo-director   demo-director` |
+
+Bloque de `demo-director` tal cual vive en graxvida (y desde vicentedomus/questkeep#620 en questkeep):
+
+```
+# demo-director: videos demo de producto (walkthrough con UI recreada / motion design),
+# storyboard primero y render cuadro a cuadro con Playwright + ffmpeg. Sin pin: el pin por SHA cae
+# al tarball de codeload, que da 403 en nuestros entornos.
+# Los films viven en films/ (el scaffolder lo agrega al .gitignore). Ver claude-skills/README.md.
+precious112/demo-director   demo-director
+```
 
 > **`demo-director`** ([precious112/demo-director](https://github.com/precious112/demo-director),
 > MIT): dirige y renderiza videos demo de producto —walkthrough con la UI
@@ -361,9 +382,10 @@ skill es la única fuente de verdad y el hook solo la mantiene prendida.
 
 ## Cableado del resumen de PR al mergear en cualquier repo
 
-Para que, al mergear un PR vía la tool MCP de GitHub, Claude reescriba
-automáticamente el título+cuerpo de ese PR con un formato de resumen consistente.
-Tres pasos:
+Para que, al mergear un PR —vía la tool MCP de GitHub o, en Claude Code on the web
+(donde no hay MCP de GitHub), con `gh api -X PUT …/pulls/N/merge` o `gh pr merge N`
+desde Bash—, Claude reescriba automáticamente el título+cuerpo de ese PR con un
+formato de resumen consistente. Tres pasos:
 
 **1. Copia el template** a `.claude/hooks/pr-summary-on-merge.sh` y dale el bit
 ejecutable:
@@ -375,8 +397,9 @@ curl -sSL https://raw.githubusercontent.com/vicentedomus/claude-skills/main/hook
 chmod +x .claude/hooks/pr-summary-on-merge.sh
 ```
 
-**2. Regístralo como PostToolUse** en `.claude/settings.json` (comiteado), con el
-matcher de la tool de merge:
+**2. Regístralo como PostToolUse** en `.claude/settings.json` (comiteado), con
+**los dos** matchers: el de la tool MCP y `Bash`. Sin el de `Bash`, en la web el hook
+**no se dispara nunca** (pasó en questkeep: ni el resumen ni la red de firma corrían).
 
 ```json
 {
@@ -391,20 +414,47 @@ matcher de la tool de merge:
             "statusMessage": "Preparando resumen del PR mergeado..."
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/pr-summary-on-merge.sh\""
+          }
+        ]
       }
     ]
   }
 }
 ```
 
+> **Repos que sincronizan los hooks con `sync-hooks.sh`** (graxvida, domus-hub): el
+> script nuevo les llega solo, pero el matcher `Bash` vive en SU `settings.json` y hay
+> que agregarlo a mano. El script es compatible hacia atrás: con solo el matcher MCP
+> se comporta como antes.
+
 **3. Documenta la convención** en el `CLAUDE.md` del repo, bajo una sección
 "Resumen de PR al mergear" (qué secciones lleva el cuerpo, en qué idioma, footer
 de sesión, cualquier regla propia del repo). El hook solo **recuerda**; el formato
 concreto lo define el `CLAUDE.md` y lo redacta Claude, que tiene el contexto.
 
-El hook lee el `pullNumber` del payload del evento e inyecta la instrucción vía
-`additionalContext` (no bloquea el merge). Si el payload no trae número de PR, no
-emite nada. Necesita `jq` en el entorno.
+El hook inyecta la instrucción vía `additionalContext` (no bloquea el merge).
+Necesita `jq` en el entorno.
+
+- **Vía MCP** lee el `pullNumber` del payload.
+- **Vía Bash** corre en *cada* comando (~15 ms cuando no hay merge) y solo cuenta un
+  merge si se cumplen las dos condiciones: un segmento del comando (línea, o trozo entre `&&`, `||`, `;`, `|`)
+  **empieza** por `gh api … -X PUT …/pulls/N/merge` o `gh pr merge N`, **y** la salida
+  trae la prueba (`"merged":true` o `Merged pull request`). Lo segundo no es redundante:
+  el corte por segmentos no entiende comillas, y un falso positivo manda reescribir el
+  cuerpo de un PR que nadie mergeó. Límite conocido: un `gh api -X PUT … --jq .sha`
+  no imprime la prueba y no dispara el recordatorio.
+- **Red de firma opcional:** define `PR_SUMMARY_OWNER_EMAIL` en el bloque `"env"` del
+  `settings.json` y, tras cada merge, el hook compara el autor del HEAD de
+  `origin/main` con ese correo. Es para repos en **Vercel Hobby**, que autoriza el build
+  por el autor del commit: un squash-merge de un PR ajeno deja producción en *Blocked*.
+- Tras tocarlo: `bash hooks/pr-summary-on-merge.check.sh` (repos temporales, sin red).
 
 ## Cableado de spec-kit (combo vendorizado) en cualquier repo
 

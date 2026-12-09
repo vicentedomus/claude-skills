@@ -5,7 +5,8 @@
 //   1. `playwright-core` puede no estar instalado en el repo consumidor.
 //   2. El Chromium del entorno remoto vive en /opt/pw-browsers y `playwright
 //      install` está PROHIBIDO ahí.
-//   3. `ffmpeg` NO viene en los contenedores de Claude Code on the web.
+//   3. `ffmpeg` puede no venir (los contenedores de Claude Code on the web lo
+//      traen desde 2026-12; antes no). Si falta, se instala ffmpeg-static.
 //
 // Todo se resuelve por detección: en una máquina que ya los tenga, esto no
 // instala nada.
