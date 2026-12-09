@@ -90,12 +90,14 @@ en un repo destino: sección "Cableado de spec-kit" del `README.md`.
 
 ## Resumen de PR al mergear
 
-Cuando **tú (Claude) mergeas un PR** vía `mcp__github__merge_pull_request`, un hook
+Cuando **tú (Claude) mergeas un PR** —vía `mcp__github__merge_pull_request` o, en Claude
+Code on the web, con `gh api -X PUT …/pulls/N/merge` desde Bash—, un hook
 `PostToolUse` (`.claude/hooks/pr-summary-on-merge.sh`) te recuerda automáticamente,
 con el número de PR ya resuelto, que actualices ese PR. **El hook no escribe el
 resumen** — lo escribes tú, que tienes el contexto. Inmediatamente tras el merge,
 **sobrescribe por completo** el título y el cuerpo de ese PR con
-`mcp__github__update_pull_request`, en español:
+`mcp__github__update_pull_request` (sin MCP: `gh api -X PATCH repos/{owner}/{repo}/pulls/N
+-f title=… -f body=…`), en español:
 
 - **Título**: resumen conciso, imperativo y con scope (ej. "hooks: template
   sync-skills repo-agnóstico + doc de cableado").

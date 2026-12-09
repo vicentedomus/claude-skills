@@ -179,8 +179,9 @@ En 16:9 con UI de escritorio, el texto sólo se lee en un móvil si la cámara
 
 ## Entorno
 
-- **`ffmpeg` no viene** en los contenedores de Claude Code on the web.
-  `scripts/env.mjs` instala `ffmpeg-static` (~80 MB) la primera vez.
+- **`ffmpeg` puede no venir.** Los contenedores de Claude Code on the web ya lo
+  traen (`/usr/bin/ffmpeg` y `ffprobe`, visto en 2026-12; antes no). `scripts/env.mjs`
+  usa el del sistema si está y solo si falta instala `ffmpeg-static` (~80 MB).
 - **Chromium sí viene**, en `/opt/pw-browsers`. `playwright install` está
   prohibido; `env.mjs` apunta al preinstalado.
 - Todo se resuelve por detección: donde ya existan, no instala nada.
