@@ -48,8 +48,11 @@ El endpoint emite ~740 series. Estas son las que importan:
 | **Egress / red** | `node_network_transmit_bytes_total{device="ens5"}` | bytes salientes (proxy de egress) |
 | **Cache hit** | `pg_stat_database_blks_hit_total`, `pg_stat_database_blks_read_total` | hit / (hit+read) |
 
-> No hay serie de **disk burst balance** en este endpoint (es de EBS/AWS). Usa `iowait`
-> (en `node_cpu_seconds_total`) + las tasas de `node_disk_*` como proxy de presión de IO.
+> No hay serie de **saldo de ráfagas** (burst balance) en este endpoint, ni de disco ni
+> de CPU, y la API del panel no acepta tokens (2026-12-10). `fetch_metrics.sh` lo infiere
+> en el bloque `# Tasas`: `steal` e `iowait` de `node_cpu_seconds_total`, e IOPS/MB/s de
+> `node_disk_*` (suma de los dos discos, sin `loop`/`ram`) contra la base sostenida del
+> compute (`DISK_BASE_IOPS`/`DISK_BASE_MBS`, Micro = 500 / 11). Ver `thresholds.md`.
 >
 > Nota: el endpoint da un **snapshot** de contadores acumulados, y el de red se refresca
 > ~cada 60s. Para tasas reales (IOPS/seg, egress/seg, CPU%) se necesitan 2 muestras

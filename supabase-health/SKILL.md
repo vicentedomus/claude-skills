@@ -2,7 +2,7 @@
 name: supabase-health
 description: >-
   Revisa la salud del proyecto Supabase de Domus (BD ifqwrtheakkvgezewxqx) leyendo métricas de
-  infraestructura en vivo (CPU, disk IO + burst balance, espacio, RAM, egress, conexiones) vía
+  infraestructura en vivo (CPU, disk IO + saldo de ráfagas inferido, espacio, RAM, egress, conexiones) vía
   Metrics API e introspección de Postgres (pg_stat_statements, advisors, logs), las evalúa
   contra umbrales y manda un resumen accionable a WhatsApp vía webhook de n8n. Dispara con
   "revisa la BD", "cómo está Supabase", "estado de la base", "por qué está lenta la página",
@@ -59,7 +59,9 @@ entorno `SUPABASE_SERVICE_ROLE_KEY`.
 - **Si el key NO está definido**: NO te detengas. Omite esta sección, sigue con la
   introspección de BD (que ya cubre la causa raíz) y **anótalo en el resumen**
   ("⚠️ faltó SUPABASE_SERVICE_ROLE_KEY: sin métricas de infra").
-- Si está: revisa CPU busy %, disk **burst balance** / IOPS, espacio de disco usado
+- Si está: revisa CPU busy %, el **saldo de ráfagas** (CPU steal e IO contra la base
+  sostenida, del bloque `# Tasas`; Supabase no expone el saldo real, ver
+  `thresholds.md`), espacio de disco usado
   (**el % de `/data`**; el de `/` (OS+WAL) es informativo, alto por diseño — ver
   `thresholds.md`), RAM, conexiones. Compáralo con `references/thresholds.md`.
 - **Swap y egress se evalúan con el bloque `# Tasas`, no con los absolutos.** El
@@ -176,6 +178,9 @@ curl -sS -X POST https://n8n.vichon8n.tech/webhook/supabase-health \
 Si una métrica no se pudo leer (p. ej. faltó el key), pon `null` y dilo en `summary`.
 `disk_used_pct` = mount **`/data`** (datos Postgres, el accionable); `disk_os_pct` =
 mount **`/`** (OS+WAL, informativo). El `status` de disco se decide con `/data`.
+`disk_io_burst_pct` = la línea `disco vs base` del bloque `# Tasas` (% de la base
+sostenida del disco en la muestra; > 100 = gastando saldo), **no** el saldo restante: n8n
+lo pinta como "IO burst". `cpu_pct` = `CPU busy`; un steal en WARN/CRIT va en `findings`.
 `egress_note` lleva la **tasa** del bloque `# Tasas` (p. ej. "~0.2 GB/día, sin salto"),
 no el contador acumulado — 61 GB desde el arranque no le dice nada a nadie.
 (ponytail: el payload no cambia de forma; el workflow de n8n que lo renderiza sigue igual.)

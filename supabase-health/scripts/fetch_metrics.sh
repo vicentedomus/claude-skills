@@ -27,6 +27,12 @@ INTERVAL="${METRICS_INTERVAL:-90}"
 # verificado 2026-08-05 con get_organization) => 250/30 = 8.33. Si el plan cambia,
 # este es el único número que se toca. Free serían 5 GB/mes = 0.17.
 EGRESS_QUOTA_GB_DIA="${EGRESS_QUOTA_GB_DIA:-8.33}"
+# Base SOSTENIDA del disco del compute actual (Micro, docs "Compute and Disk",
+# verificado 2026-12-10): 11 MB/s y 500 IOPS; por ráfaga sube a 261 MB/s y 11,800
+# IOPS mientras dura el saldo. Small = 22 MB/s y 1,000 IOPS. Si cambia el compute,
+# estos dos son los números que se tocan.
+DISK_BASE_MBS="${DISK_BASE_MBS:-11}"
+DISK_BASE_IOPS="${DISK_BASE_IOPS:-500}"
 RAW_PREV="$(mktemp -t supabase-metrics-prev.XXXXXX)"
 RAW="$(mktemp -t supabase-metrics.XXXXXX)"
 
@@ -118,8 +124,30 @@ awk '
 # Lo ACCIONABLE. Los absolutos de arriba son residuo acumulado desde el arranque.
 echo
 echo "# Tasas — delta en ${INTERVAL}s (esto decide el status, no los absolutos):"
-awk -v secs="$INTERVAL" -v quota="$EGRESS_QUOTA_GB_DIA" '
+awk -v secs="$INTERVAL" -v quota="$EGRESS_QUOTA_GB_DIA" \
+    -v base_mbs="$DISK_BASE_MBS" -v base_iops="$DISK_BASE_IOPS" '
+  function lbl(s, k,   b) {
+    b = index(s, k "=\"")
+    if (b == 0) return ""
+    s = substr(s, b + length(k) + 2)
+    return substr(s, 1, index(s, "\"") - 1)
+  }
   /^#/ { next }
+  # Saldo de ráfagas (CPU y disco): Supabase NO lo expone a automatización (solo el
+  # panel, "Disk IO % consumed"). Se infiere de sus efectos: CPU "steal" = el
+  # hipervisor le quita CPU a la instancia (créditos agotados en una CPU compartida)
+  # e IO por encima de la base sostenida = se está gastando el saldo de disco.
+  /^node_cpu_seconds_total\{/ {
+    m = lbl($0, "mode")
+    if (FNR == NR) ca[m] += $NF; else cb[m] += $NF
+    if (lbl($0, "cpu") == "0") { if (FNR == NR) c0a += $NF; else c0b += $NF }
+  }
+  /^node_disk_(reads|writes)_completed_total\{/ && $0 !~ /device="(loop|ram)/ {
+    if (FNR == NR) a["ops"] += $NF; else b["ops"] += $NF; next
+  }
+  /^node_disk_(read|written)_bytes_total\{/ && $0 !~ /device="(loop|ram)/ {
+    if (FNR == NR) a["dbytes"] += $NF; else b["dbytes"] += $NF; next
+  }
   # La suma de node_cpu_seconds_total de UN cpu sobre todos sus modos ES el uptime
   # en segundos (cada cpu acumula 1 s por segundo). No hay serie node_boot_time en
   # este endpoint; esto la sustituye sin pedir nada extra, y con ella el egress se
@@ -196,6 +224,35 @@ awk -v secs="$INTERVAL" -v quota="$EGRESS_QUOTA_GB_DIA" '
       tx_life, pct, quota, eg
     printf "  egress ahora %7.2f GB/dia  (%.1fx el promedio) [CONTEXTO: muestra de %ds, varianza ~20x, NO dispara status]\n", \
       tx_now, salto, secs
+
+    # --- Ráfagas -----------------------------------------------------------
+    # Segundos reales entre muestras = lo que avanzó cpu0 (1 s por segundo), no
+    # $INTERVAL: el endpoint cachea ~60s y el intervalo nominal miente.
+    el = c0b - c0a
+    tot = 0; for (k in cb) tot += cb[k] - ca[k]
+    if (el <= 0 || tot <= 0) { print "  ráfagas      sin datos de CPU (¿cambió el nombre de la serie?)"; exit }
+    steal = 100 * (cb["steal"]  - ca["steal"])  / tot
+    iow   = 100 * (cb["iowait"] - ca["iowait"]) / tot
+    busy  = 100 - 100 * (cb["idle"] - ca["idle"]) / tot - iow - steal
+    iops  = (b["ops"] - a["ops"]) / el
+    mbs   = (b["dbytes"] - a["dbytes"]) / el / 1000000
+    io_pct = 100 * ((iops / base_iops > mbs / base_mbs) ? iops / base_iops : mbs / base_mbs)
+
+    # Umbrales en references/thresholds.md. Con poca carga un saldo agotado NO se
+    # ve (sin demanda no hay steal): un OK de madrugada no prueba que haya saldo.
+    if      (steal >= 20) st = "CRIT (la CPU está frenada: sin créditos)"
+    else if (steal >=  5) st = "WARN (la CPU empieza a frenarse)"
+    else                  st = "ok"
+    if      (iow >= 40)   iw = "CRIT"
+    else if (iow >= 20)   iw = "WARN"
+    else                  iw = "ok"
+    io = (io_pct > 100) ? "WARN (sobre la base: gastando saldo de disco)" : "ok (dentro de la base)"
+
+    printf "  CPU busy     %7.1f %%\n", busy
+    printf "  CPU steal    %7.1f %%       -> saldo de CPU: %s   <- STATUS\n", steal, st
+    printf "  CPU iowait   %7.1f %%       -> %s\n", iow, iw
+    printf "  disco        %7.0f IOPS, %.1f MB/s  (base %d IOPS / %d MB/s)\n", iops, mbs, base_iops, base_mbs
+    printf "  disco vs base%7.0f %%       -> saldo de disco: %s   <- STATUS (disk_io_burst_pct)\n", io_pct, io
   }
 ' "$RAW_PREV" "$RAW"
 
