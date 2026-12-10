@@ -8,7 +8,9 @@ El `status` global = el **peor** de todos los hallazgos.
 | Métrica | OK | WARN | CRIT |
 |---|---|---|---|
 | CPU busy sostenido | < 70% | 70–90% | > 90% |
-| Disk burst balance | > 50% | 20–50% | < 20% |
+| **CPU steal** (saldo de CPU) | < 5% | 5–20% | ≥ 20% |
+| CPU iowait | < 20% | 20–40% | ≥ 40% |
+| **Disco vs base sostenida** (saldo de disco, `disk_io_burst_pct`) | ≤ 100% | > 100% | — |
 | **Disco `/data`** (datos Postgres) | < 75% | 75–90% | > 90% |
 | Disco `/` (OS+WAL) | informativo | — | — |
 | RAM usada | < 80% | 80–92% | > 92% |
@@ -17,6 +19,21 @@ El `status` global = el **peor** de todos los hallazgos.
 | Conexiones (% de max) | < 70% | 70–85% | > 85% |
 | **Egress promedio de vida** (% de la cuota del plan) | < 40% | 40–70% | > 70% |
 | Egress de la muestra de 90s | contexto — nunca dispara status | — | — |
+
+> **Saldo de ráfagas — se infiere, no se lee.** El compute Micro tiene CPU compartida
+> y disco con ráfagas: sostiene 11 MB/s y 500 IOPS, y por ráfaga sube a 261 MB/s y
+> 11,800 IOPS mientras dura el saldo del día; al acabarse, vuelve a la base y todo se
+> alenta (así fue el 9-dic-2026: 169 timeouts con la BD "sana" en el papel). Supabase
+> **no** expone el saldo a automatización: la Metrics API no trae la serie y la API del
+> panel (`/platform/.../infra-monitoring`) rechaza tokens. El script lo infiere de sus
+> efectos: **steal** = el hipervisor le quita CPU (sin créditos) y **disco sobre la
+> base** = se está gastando el saldo de disco. Límite: con poca carga un saldo agotado
+> no se ve (sin demanda no hay steal), así que un OK a las 8 am **no prueba** que haya
+> saldo. El valor real ("Disk IO % consumed": >1% = pasó la base ese día, 100% = se
+> acabó) solo está en el panel:
+> https://supabase.com/dashboard/project/ifqwrtheakkvgezewxqx/observability
+> Si hubo errores 5xx o timeouts en los logs del día anterior, pon ese link en los
+> hallazgos para que Vicente lo revise.
 
 > **Disco — cuál mirar.** El status de disco lo define **`/data`** (datos de Postgres).
 > El mount **`/` (OS+WAL)** ronda ~74% por la **imagen base de Supabase**, no por

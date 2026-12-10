@@ -7,8 +7,8 @@ Pega este texto como prompt de la sesión programada de Claude Code en la web.
 Ejecuta el skill `supabase-health` para el proyecto **BD Domus**
 (`ifqwrtheakkvgezewxqx`). Sigue su proceso de principio a fin:
 
-1. Corre `scripts/fetch_metrics.sh` para las métricas de infra (CPU, disk IO/burst
-   balance, disco, RAM, egress, conexiones). Córrelo tal cual: **no** compruebes ni
+1. Corre `scripts/fetch_metrics.sh` para las métricas de infra (CPU, disk IO y saldo
+   de ráfagas inferido —steal y disco contra su base—, disco, RAM, egress, conexiones). Córrelo tal cual: **no** compruebes ni
    imprimas el key con `echo` (el modo automático bloquea el comando entero); si algo
    se bloquea, reintenta el script solo. Si falta `SUPABASE_SERVICE_ROLE_KEY`,
    sigue con la introspección y anótalo. **Para el disco, evalúa el mount `/data`
