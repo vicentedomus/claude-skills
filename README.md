@@ -38,8 +38,21 @@ plugin con `.claude-plugin/plugin.json` + `hooks/` (módulo TypeScript), y este 
 
 Instalar en tu computadora (una vez, queda para todos los repos):
 
+```bash
+claude plugin marketplace add vicentedomus/claude-skills
+claude plugin install <mod>@vicentedomus
 ```
-/plugin install <mod> --marketplace vicentedomus/claude-skills
+
+En las sesiones de **Claude Code en la nube** ni `.claude/settings.json` (`enabledPlugins`/`extraKnownMarketplaces`)
+ni una carpeta en `.claude/skills/` cargan un mod (probado el 2026-12-11). Lo que sí funciona es el **setup script
+del entorno**, que corre antes de que arranque Claude (claude.ai → Code → entorno → Setup script):
+
+```bash
+if command -v claude >/dev/null; then
+  claude plugin marketplace add vicentedomus/claude-skills >/dev/null 2>&1
+  claude plugin install tablero-utilidades@vicentedomus >/dev/null 2>&1
+fi
+true
 ```
 
 ## `hooks/`

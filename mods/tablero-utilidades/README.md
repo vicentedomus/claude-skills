@@ -13,13 +13,24 @@ Diseño: variante C («Línea») + bitácora de la A, elegidas el 2026-12-11; ma
 
 ## Instalar
 
-En una sesión de terminal:
+Desde una shell:
 
-```
-/plugin install tablero-utilidades --marketplace vicentedomus/claude-skills
+```bash
+claude plugin marketplace add vicentedomus/claude-skills
+claude plugin install tablero-utilidades@vicentedomus
 ```
 
-Desde una shell: `claude plugin install tablero-utilidades --marketplace vicentedomus/claude-skills`.
+En las sesiones de **Claude Code en la nube** ni `.claude/settings.json` (`enabledPlugins`/`extraKnownMarketplaces`)
+ni una carpeta en `.claude/skills/` cargan un mod (probado el 2026-12-11). Lo que sí funciona es el **setup script
+del entorno**, que corre antes de que arranque Claude (claude.ai → Code → entorno → Setup script):
+
+```bash
+if command -v claude >/dev/null; then
+  claude plugin marketplace add vicentedomus/claude-skills >/dev/null 2>&1
+  claude plugin install tablero-utilidades@vicentedomus >/dev/null 2>&1
+fi
+true
+```
 En la app de escritorio: **+** junto al cuadro de texto → Plugins → Add marketplace (`vicentedomus/claude-skills`) →
 Add plugin.
 
