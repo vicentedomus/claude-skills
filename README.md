@@ -26,6 +26,22 @@ Skills compartidos de Claude Code (ver [`CLAUDE.md`](CLAUDE.md) para convencione
 | [test-web](test-web/) | Tests E2E con Playwright para verificar cambios de frontend en el navegador (repo-agnóstico); tests **siempre efímeros** (crear→correr→borrar, nunca se guardan), lo único que persiste son **gotchas en dos niveles** (generales en `references/gotchas.md`; repo-específicos en `tests/QA-NOTES.md` del repo consumidor) — **trae el helper `playwright.remote-env.ts` para correr detrás del proxy de Claude Code on the web (CDN/backend reales, login E2E)** |
 | [ui-ux-pro-max](ui-ux-pro-max/) | Design intelligence: 67 estilos, 96 paletas, 57 font pairings, 99 UX guidelines, 25 chart types, 13 stacks |
 
+## `mods/`
+
+Mods de Claude Code: cambian la propia interfaz de Claude (paneles, herramientas, hooks del engine). Cada uno es un
+plugin con `.claude-plugin/plugin.json` + `hooks/` (módulo TypeScript), y este repo es su **marketplace**
+([`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json)).
+
+| Mod | Qué hace |
+|-----|----------|
+| [tablero-utilidades](mods/tablero-utilidades/) | Panel «Tablero» al lado del chat (app de escritorio): el **ledger del plan** en curso como línea de tiempo con evidencia y bitácora (Claude lo lleva con la herramienta `ledger` en vez de re-publicar el checklist en el chat) + los **Issues con `triage`** del repo. El teléfono no dibuja paneles: ahí el checklist vuelve al chat |
+
+Instalar en tu computadora (una vez, queda para todos los repos):
+
+```
+/plugin install <mod> --marketplace vicentedomus/claude-skills
+```
+
 ## `hooks/`
 
 Hooks de shell compartidos y fuente de verdad central. Otros repos los

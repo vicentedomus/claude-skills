@@ -1,0 +1,14 @@
+{
+  "name": "tablero-utilidades",
+  "version": "0.2.0",
+  "description": "Panel al lado del chat: ledger del plan en curso e Issues con triage del repo",
+  "types": "./types/index.d.ts",
+  "author": {
+    "name": "vicentedomus"
+  },
+  "network": {
+    "hosts": [
+      "api.github.com"
+    ]
+  }
+}
