@@ -1,0 +1,11 @@
+{
+  "name": "vicentedomus",
+  "owner": { "name": "vicentedomus" },
+  "plugins": [
+    {
+      "name": "tablero-utilidades",
+      "source": "./mods/tablero-utilidades",
+      "description": "Panel al lado del chat: ledger del plan en curso e Issues con triage del repo"
+    }
+  ]
+}
