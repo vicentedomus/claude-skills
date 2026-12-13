@@ -102,6 +102,7 @@ El `status` global = el **peor** de todos los hallazgos.
 | Advisor performance severidad alta (índice faltante en tabla caliente) | WARN |
 | ≥ 1 aviso del checklist `fallido` en 24 h (`queries.md` #10) | WARN |
 | Aviso del checklist en `enviado` con > 1 h, o el cron `checklist-avisos-revisar` sin correr | WARN |
+| ≥ 1 fila en «fechas en hora de Mérida» (`queries.md` #11: valor por omisión, función, vista o cron con el día UTC) | WARN |
 
 ## Política de notificación (WhatsApp)
 

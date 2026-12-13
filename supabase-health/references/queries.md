@@ -255,3 +255,31 @@ select status, start_time from cron.job_run_details d join cron.job j using (job
 ```
 
 `enviado` con más de 1 h de antigüedad también es señal: el cron no está corriendo o `pg_net` no despacha.
+
+## 11. Fechas en hora de Mérida (domus-hub, regla del 2026-12-13)
+
+El servidor corre en UTC: `current_date` y `now()::date` dan **el día de mañana de las 18:00 a la medianoche de
+Mérida**. La regla de domus-hub (`CLAUDE.md` → «Fechas: siempre en hora de Mérida») pide
+`(now() at time zone 'America/Merida')::date`. Esta consulta es la misma de `sql/verificacion/hoy-merida.sql` de
+domus-hub (fuente de verdad: si cambia allá, copiarla aquí). **Debe regresar cero filas**; cada fila es un hallazgo con
+su tipo y dónde vive. ~0.2 s (lee `pg_get_functiondef` de unas 230 funciones).
+
+```sql
+select 'valor por omisión' as tipo, table_name || '.' || column_name as donde
+from information_schema.columns
+where table_schema = 'public' and (column_default ~* 'current_date' or column_default ~* 'now\(\)\)?\s*::\s*date')
+union all
+select 'función', p.proname
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.prokind in ('f', 'p')
+  and (pg_get_functiondef(p.oid) ~* 'current_date' or pg_get_functiondef(p.oid) ~* 'now\(\)\)?\s*::\s*date')
+union all
+select 'vista', c.relname
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relkind in ('v', 'm') and pg_get_viewdef(c.oid) ~* '(current_date|now\(\)\)?\s*::\s*date)'
+union all
+select 'cron', jobname from cron.job where command ~* '(current_date|now\(\)\)?\s*::\s*date)'
+order by 1, 2;
+```
+
+No cubre el código fuera de la base (app, n8n, Edge Functions): eso lo vigila `public/hoy-merida.test.ts` en domus-hub.
