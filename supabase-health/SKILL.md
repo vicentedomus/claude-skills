@@ -128,6 +128,10 @@ Lee `references/queries.md` y ejecuta con `execute_sql` (en este orden):
   un aviso de WhatsApp que nadie recibió (se reintentó 3 veces): repórtala con su lote y su error. El workflow
   `Checklist - Mantenimiento` de n8n también los avisa a diario; si n8n está caído, este chequeo es el único que los ve.
 
+- **Fechas en hora de Mérida** (`queries.md` #11): debe regresar cero filas. Cada fila es una columna con valor por
+  omisión, una función, una vista o un cron que saca «hoy» del día UTC (de las 18:00 a la medianoche ya es mañana en
+  Mérida). Repórtala con su tipo y nombre, y que se corrija con `(now() at time zone 'America/Merida')::date`.
+
 ### 4. Evaluar estado global
 
 Combina todo y asigna `status` global = el peor de los hallazgos:
